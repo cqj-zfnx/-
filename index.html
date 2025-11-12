@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片字幕生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #f5f5f5;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .form-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 150px;
+            flex: 1;
+        }
+        
+        label {
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        input[type="file"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        
+        .file-name {
+            display: inline-block;
+            margin-left: 10px;
+            color: #666;
+            padding: 4px 8px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        input[type="number"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        input[type="color"] {
+            width: 50px;
+            height: 35px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .preview-container {
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .preview-container h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        #preview {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .buttons {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>图片字幕生成器</h1>
+    
+    <div class="container">
+        <div class="form-group">
+            <label for="imageUpload">选择文件</label>
+            <input type="file" id="imageUpload" accept="image/*">
+            <span id="fileName" class="file-name" style="display: none;"></span>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-item">
+                <label for="subtitleHeight">字幕高度(px):</label>
+                <input type="number" id="subtitleHeight" value="40" min="10" max="200">
+            </div>
+            
+            <div class="form-item">
+                <label for="fontSize">字体大小(px):</label>
+                <input type="number" id="fontSize" value="20" min="5" max="100">
+            </div>
+            
+            <div class="form-item">
+                <label for="fontFamily">字体:</label>
+                <select id="fontFamily">
+                    <option value="Arial">Arial</option>
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Times New Roman">Times New Roman</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Courier New">Courier New</option>
+                    <option value="Microsoft YaHei">微软雅黑</option>
+                    <option value="SimSun">宋体</option>
+                    <option value="SimHei">黑体</option>
+                    <option value="KaiTi">楷体</option>
+                    <option value="FangSong">仿宋</option>
+                </select>
+            </div>
+            
+            <div class="form-item">
+                <label for="fontColor">字体颜色:</label>
+                <input type="color" id="fontColor" value="#ffffff">
+            </div>
+            
+            <div class="form-item">
+                <label for="outlineColor">轮廓颜色:</label>
+                <input type="color" id="outlineColor" value="#000000">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="subtitleText">字幕内容:</label>
+            <textarea id="subtitleText" placeholder="请输入字幕内容，每行一条字幕...">别嫌弃啊，我是初学者
+学着做了一个字幕生成器
+自己添加一张图片，设置好字体样式
+看看！是不是可以成功呢？</textarea>
+        </div>
+        
+        <div class="buttons">
+            <button id="generateBtn" disabled>生成字幕图片</button>
+            <button id="saveBtn" disabled>保存图片</button>
+        </div>
+    </div>
+    
+    <div class="preview-container">
+        <h3>预览</h3>
+        <img id="preview" alt="预览图片">
+        <canvas id="canvas" style="display: none;"></canvas>
+    </div>
+    
+    <script>
+        // 获取DOM元素
+        const imageUpload = document.getElementById('imageUpload');
+        const fileName = document.getElementById('fileName');
+        const subtitleHeight = document.getElementById('subtitleHeight');
+        const fontSize = document.getElementById('fontSize');
+        const fontFamily = document.getElementById('fontFamily');
+        const fontColor = document.getElementById('fontColor');
+        const outlineColor = document.getElementById('outlineColor');
+        const subtitleText = document.getElementById('subtitleText');
+        const generateBtn = document.getElementById('generateBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const preview = document.getElementById('preview');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 存储上传的图片
+        let uploadedImage = null;
+        
+        // 验证输入值是否为有效数字
+        function validateNumberInput(input, min, max) {
+            let value = parseInt(input.value);
+            if (isNaN(value) || value < min) {
+                value = min;
+                input.value = min;
+            } else if (value > max) {
+                value = max;
+                input.value = max;
+            }
+            return value;
+        }
+        
+        // 添加数字输入的验证
+        subtitleHeight.addEventListener('change', function() {
+            validateNumberInput(this, 10, 200);
+        });
+        
+        fontSize.addEventListener('change', function() {
+            validateNumberInput(this, 5, 100);
+        });
+        
+        // 图片上传功能
+        imageUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // 检查文件类型
+                if (!file.type.startsWith('image/')) {
+                    alert('请上传有效的图片文件！');
+                    return;
+                }
+                
+                // 显示文件名
+                fileName.textContent = file.name;
+                fileName.style.display = 'inline-block';
+                
+                // 读取图片文件
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        uploadedImage = img;
+                        // 重置生成按钮状态
+                        generateBtn.disabled = false;
+                    };
+                    img.onerror = function() {
+                        alert('图片加载失败，请重试！');
+                        uploadedImage = null;
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                fileName.textContent = '';
+                fileName.style.display = 'none';
+                uploadedImage = null;
+                generateBtn.disabled = true;
+                saveBtn.disabled = true;
+                preview.style.display = 'none';
+            }
+        });
+        
+        // 生成字幕图片功能
+        generateBtn.addEventListener('click', function() {
+            if (!uploadedImage) {
+                alert('请先上传图片！');
+                return;
+            }
+            
+            // 获取并验证用户设置的参数
+            const height = validateNumberInput(subtitleHeight, 10, 200);
+            const size = validateNumberInput(fontSize, 5, 100);
+            const color = fontColor.value || '#ffffff';
+            const outline = outlineColor.value || '#000000';
+            const text = subtitleText.value.trim();
+            
+            if (!text) {
+                alert('请输入字幕内容！');
+                generateBtn.textContent = '生成字幕图片';
+                generateBtn.disabled = false;
+                return;
+            }
+            
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+            if (lines.length === 0) {
+                alert('请输入有效的字幕内容！');
+                generateBtn.textContent = '生成字幕图片';
+                generateBtn.disabled = false;
+                return;
+            }
+            
+            // 显示加载状态
+            generateBtn.textContent = '生成中...';
+            generateBtn.disabled = true;
+            
+            // 已经在上面分割过了，这里不需要再次分割
+            
+            // 设置Canvas尺寸与图片一致
+            canvas.width = uploadedImage.width;
+            canvas.height = uploadedImage.height;
+            
+            // 清除Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制原始图片
+            ctx.drawImage(uploadedImage, 0, 0);
+            
+            // 设置字体和样式，确保字体名称正确包裹
+            const selectedFont = fontFamily.value;
+            // 对于包含空格的字体名称，需要用引号包裹
+            const fontString = selectedFont.includes(' ') ? `"${selectedFont}"` : selectedFont;
+            ctx.font = `${size}px ${fontString}, Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // 计算字幕区域的总高度
+            const totalSubtitleHeight = height * lines.length;
+            const startY = canvas.height - totalSubtitleHeight;
+            
+            // 绘制每行字幕，使用原图底部作为背景并确保切割感效果
+            lines.forEach((line, index) => {
+                // 计算当前行的Y坐标
+                const currentY = startY + (index * height) + (height / 2);
+                const y = startY + (index * height);
+                
+                // 计算原图底部区域的截取范围
+                const sourceY = uploadedImage.height - height;
+                const sourceX = 0;
+                const sourceWidth = uploadedImage.width;
+                const sourceHeight = height;
+                
+                // 绘制原图底部区域作为背景
+                ctx.drawImage(uploadedImage, sourceX, sourceY, sourceWidth, sourceHeight, 0, y, canvas.width, height);
+                
+                // 添加一层半透明黑色遮罩，提高文字可读性
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(0, y, canvas.width, height);
+                
+                // 绘制文字轮廓
+                ctx.strokeStyle = outline;
+                ctx.lineWidth = size / 8; // 轮廓宽度与字体大小成比例
+                ctx.strokeText(line, canvas.width / 2, currentY);
+                
+                // 绘制文字
+                ctx.fillStyle = color;
+                ctx.fillText(line, canvas.width / 2, currentY);
+            });
+            
+            // 将Canvas内容转换为图片并显示预览
+            const dataURL = canvas.toDataURL('image/png');
+            preview.src = dataURL;
+            preview.style.display = 'block';
+            
+            // 启用保存按钮
+            saveBtn.disabled = false;
+            
+            // 恢复按钮状态
+            setTimeout(() => {
+                generateBtn.textContent = '生成字幕图片';
+                generateBtn.disabled = false;
+            }, 100);
+        });
+        
+        // 图片保存下载功能
+        saveBtn.addEventListener('click', function() {
+            if (!preview.src || preview.src === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==') {
+                alert('请先生成图片！');
+                return;
+            }
+            
+            // 显示保存状态
+            saveBtn.textContent = '保存中...';
+            saveBtn.disabled = true;
+            
+            // 创建下载链接
+            const link = document.createElement('a');
+            // 设置文件名，使用当前时间戳避免重复
+            const timestamp = new Date().getTime();
+            link.download = `subtitle_image_${timestamp}.png`;
+            link.href = preview.src;
+            
+            // 触发点击事件进行下载
+            document.body.appendChild(link);
+            
+            // 使用setTimeout确保下载正常进行
+            setTimeout(() => {
+                link.click();
+                document.body.removeChild(link);
+                
+                // 恢复按钮状态
+                setTimeout(() => {
+                    saveBtn.textContent = '保存图片';
+                    saveBtn.disabled = false;
+                }, 300);
+            }, 10);
+        });
+    </script>
+</body>
+</html>
